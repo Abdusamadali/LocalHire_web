@@ -6,8 +6,9 @@ export const loginUser = createAsyncThunk(
   "auth/login",
   async (credentials, { rejectWithValue }) => {
     try {
-      
-
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      localStorage.removeItem("userId");
       const response = await axiosInstance.post("/auth/login", credentials);
 
       const { token, id, role } = response.data;
