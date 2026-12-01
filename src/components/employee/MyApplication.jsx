@@ -1,8 +1,7 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   BriefcaseBusiness,
-  CalendarDays,
   CheckCircle2,
   Clock3,
   XCircle,
@@ -11,165 +10,106 @@ import {
   IndianRupee,
   Building2,
   Eye,
-  MessageCircle,
-  Phone,
-  Download,
-  ArrowRight,
   FileText,
-  Headset,
-  Lightbulb,
-  Bookmark,
-  ChevronDown,
   RefreshCw,
   AlertCircle,
-  CalendarCheck,
+  ChevronDown,
 } from "lucide-react";
 
-import Header from "../../components/common/Header";
-import Footer from "../../components/common/Footer";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchMyApplications } from "../../features/jobs/jobSlice";
 
-// Demo data. Replace this with applications fetched from your backend.
-const initialApplications = [
-  {
-    id: 1,
-    jobTitle: "Senior Store Cashier & POS Specialist",
-    company: "Vishal Mega Mart",
-    location: "Phase 5, Mohali",
-    appliedDate: "2026-11-12",
-    salary: "₹22,000 - ₹26,000",
-    shift: "Morning Shift",
-    timing: "8:00 AM - 4:30 PM",
-    employmentType: "Full-time",
-    status: "ACCEPTED",
-    message:
-      "Walk-in interview scheduled. Please visit the store tomorrow at 11:30 AM.",
-    actionLabel: "View Interview Details",
-    icon: Building2,
-  },
-  {
-    id: 2,
-    jobTitle: "Warehouse Packing & Inventory Helper",
-    company: "BigBasket Fulfillment Hub",
-    location: "Phase 8B, Mohali",
-    appliedDate: "2026-11-11",
-    salary: "₹19,500 - ₹23,000",
-    shift: "Evening Shift",
-    timing: "3:00 PM - 11:30 PM",
-    employmentType: "Full-time",
-    status: "APPLIED",
-    message:
-      "Your application is under review by the employer.",
-    actionLabel: "Track Status",
-    icon: BriefcaseBusiness,
-  },
-  {
-    id: 3,
-    jobTitle: "Retail Sales Associate",
-    company: "Pantaloons",
-    location: "Elante Mall, Chandigarh",
-    appliedDate: "2026-11-09",
-    salary: "₹20,000 - ₹25,000",
-    shift: "Day Shift",
-    timing: "10:30 AM - 8:30 PM",
-    employmentType: "Full-time",
-    status: "SHORTLISTED",
-    message:
-      "You have been shortlisted. The employer may contact you for the next round.",
-    actionLabel: "View Details",
-    icon: Building2,
-  },
-  {
-    id: 4,
-    jobTitle: "Delivery Fleet Partner",
-    company: "Blinkit Dark Store",
-    location: "Sector 70, Mohali",
-    appliedDate: "2026-11-08",
-    salary: "₹24,000 - ₹30,000",
-    shift: "Flexible Shift",
-    timing: "Flexible hours",
-    employmentType: "Part-time",
-    status: "ACCEPTED",
-    message:
-      "Your application has been accepted. Contact the store manager for onboarding.",
-    actionLabel: "View Details",
-    icon: BriefcaseBusiness,
-  },
-  {
-    id: 5,
-    jobTitle: "Facilities Cleaning Supervisor",
-    company: "Max Super Speciality Hospital",
-    location: "Sector 56, Mohali",
-    appliedDate: "2026-11-06",
-    salary: "₹17,000 - ₹20,000",
-    shift: "Morning Shift",
-    timing: "7:00 AM - 3:30 PM",
-    employmentType: "Full-time",
-    status: "APPLIED",
-    message: "Your application has been viewed by the employer.",
-    actionLabel: "View Details",
-    icon: Building2,
-  },
-  {
-    id: 6,
-    jobTitle: "Gate Security Officer",
-    company: "Homeland Regalia",
-    location: "Sector 77, Mohali",
-    appliedDate: "2026-11-04",
-    salary: "₹18,000 - ₹21,000",
-    shift: "Day Shift",
-    timing: "8:00 AM - 8:00 PM",
-    employmentType: "Full-time",
-    status: "REJECTED",
-    message:
-      "The position has been filled by another candidate.",
-    actionLabel: "View Similar Jobs",
-    icon: BriefcaseBusiness,
-  },
-];
+// Format enum values like FULL_DAY into Full Day
+const formatLabel = (value) => {
+  if (!value) return "Not specified";
 
-const statusConfig = {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+};
+
+// Format job location from the backend Location object
+const formatLocation = (location) => {
+  if (!location) return "Location not specified";
+
+  return [
+    location.area,
+    location.city,
+    location.state,
+    location.pincode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+};
+
+// Format salary range
+const formatSalary = (minSalary, maxSalary) => {
+  const formatAmount = (amount) =>
+    Number(amount).toLocaleString("en-IN");
+
+  if (minSalary == null && maxSalary == null) {
+    return "Salary not specified";
+  }
+
+  if (minSalary != null && maxSalary != null) {
+    return `₹${formatAmount(minSalary)} - ₹${formatAmount(maxSalary)}`;
+  }
+
+  if (minSalary != null) {
+    return `From ₹${formatAmount(minSalary)}`;
+  }
+
+  return `Up to ₹${formatAmount(maxSalary)}`;
+};
+
+const applicationStatusConfig = {
   APPLIED: {
     label: "Applied",
     icon: Clock3,
-    classes:
-      "bg-primary/10 text-primary border-primary/20",
-  },
-  SHORTLISTED: {
-    label: "Shortlisted",
-    icon: CheckCircle2,
-    classes:
-      "bg-success/10 text-success border-success/20",
+    classes: "bg-primary/10 text-primary border-primary/20",
   },
   ACCEPTED: {
     label: "Accepted",
     icon: CheckCircle2,
-    classes:
-      "bg-success/10 text-success border-success/20",
+    classes: "bg-success/10 text-success border-success/20",
   },
   REJECTED: {
     label: "Rejected",
     icon: XCircle,
-    classes:
-      "bg-danger/10 text-danger border-danger/20",
-  },
-  WITHDRAWN: {
-    label: "Withdrawn",
-    icon: XCircle,
-    classes:
-      "bg-surface-secondary text-muted border-border",
+    classes: "bg-danger/10 text-danger border-danger/20",
   },
 };
 
 function StatusBadge({ status }) {
-  const config = statusConfig[status] || statusConfig.APPLIED;
+  const config =
+    applicationStatusConfig[status] || applicationStatusConfig.APPLIED;
+
   const StatusIcon = config.icon;
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold ${config.classes}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold whitespace-nowrap ${config.classes}`}
     >
       <StatusIcon size={14} />
       {config.label}
+    </span>
+  );
+}
+
+function JobStatusBadge({ status }) {
+  const isOpen = status === "OPEN";
+
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+        isOpen
+          ? "bg-success/10 text-success"
+          : "bg-surface-secondary text-muted"
+      }`}
+    >
+      {isOpen ? "Job Open" : "Job Closed"}
     </span>
   );
 }
@@ -179,66 +119,62 @@ function SummaryCard({ title, value, description, icon: Icon, color }) {
     <div className="bg-surface border border-border rounded-xl p-5">
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm font-medium text-muted">{title}</p>
+
         <div className={`p-2.5 rounded-lg ${color}`}>
           <Icon size={21} />
         </div>
       </div>
 
-      <h2 className="text-2xl font-bold text-foreground">
-        {value}
-      </h2>
+      <h2 className="text-2xl font-bold text-foreground">{value}</h2>
 
       <p className="text-xs text-muted mt-1">{description}</p>
     </div>
   );
 }
 
-function ApplicationCard({ application, onWithdraw }) {
+function ApplicationCard({ application }) {
   const [showDetails, setShowDetails] = useState(false);
 
-  const isAccepted =
-    application.status === "ACCEPTED" ||
-    application.status === "SHORTLISTED";
+  const job = application.jobPost;
+  const employer = application.employer;
 
+  const location = formatLocation(job?.location);
+
+  const salary = formatSalary(
+    job?.minSalary,
+    job?.maxSalary
+  );
+
+  const isAccepted = application.status === "ACCEPTED";
   const isRejected = application.status === "REJECTED";
-  const isWithdrawn = application.status === "WITHDRAWN";
-
-  const CompanyIcon = application.icon;
-
-  const formattedDate = new Date(
-    application.appliedDate
-  ).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 
   return (
     <article className="bg-surface border border-border rounded-xl p-5 hover:border-primary/40 transition-colors">
+      {/* Job and employer information */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <CompanyIcon size={24} />
+            <Building2 size={24} />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <h3 className="font-semibold text-foreground text-base">
-              {application.jobTitle}
+              {formatLabel(job?.jobType)}
             </h3>
 
             <p className="text-sm text-muted mt-1">
-              {application.company}
+              {employer?.username || "Employer"}
             </p>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-muted">
               <span className="flex items-center gap-1">
                 <MapPin size={13} />
-                {application.location}
+                {location}
               </span>
 
               <span className="flex items-center gap-1">
-                <CalendarDays size={13} />
-                Applied {formattedDate}
+                <BriefcaseBusiness size={13} />
+                Application #{application.id}
               </span>
             </div>
           </div>
@@ -247,22 +183,25 @@ function ApplicationCard({ application, onWithdraw }) {
         <StatusBadge status={application.status} />
       </div>
 
+      {/* Salary and shift */}
       <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border">
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-success/10 text-success px-3 py-1.5 text-sm font-semibold">
           <IndianRupee size={15} />
-          {application.salary}
-          <span className="font-normal text-xs">/ month</span>
+          {salary}
         </span>
 
         <span className="rounded-lg bg-surface-secondary text-muted px-3 py-1.5 text-xs">
-          {application.shift}
+          {formatLabel(job?.shiftType)}
         </span>
 
         <span className="rounded-lg bg-surface-secondary text-muted px-3 py-1.5 text-xs">
-          {application.employmentType}
+          {formatLabel(job?.jobType)}
         </span>
+
+        <JobStatusBadge status={job?.status} />
       </div>
 
+      {/* Application status message */}
       <div
         className={`mt-4 rounded-lg border p-3 flex items-start gap-2.5 ${
           isRejected
@@ -273,182 +212,221 @@ function ApplicationCard({ application, onWithdraw }) {
         }`}
       >
         {isRejected ? (
-          <AlertCircle size={18} className="text-danger shrink-0 mt-0.5" />
+          <AlertCircle
+            size={18}
+            className="text-danger shrink-0 mt-0.5"
+          />
         ) : isAccepted ? (
-          <CheckCircle2 size={18} className="text-success shrink-0 mt-0.5" />
+          <CheckCircle2
+            size={18}
+            className="text-success shrink-0 mt-0.5"
+          />
         ) : (
-          <Clock3 size={18} className="text-primary shrink-0 mt-0.5" />
+          <Clock3
+            size={18}
+            className="text-primary shrink-0 mt-0.5"
+          />
         )}
 
-        <p className="text-sm text-foreground">{application.message}</p>
+        <p className="text-sm text-foreground">
+          {isAccepted
+            ? "Your application has been accepted by the employer."
+            : isRejected
+              ? "Your application was rejected by the employer."
+              : "Your application has been submitted and is waiting for the employer's response."}
+        </p>
       </div>
 
+      {/* Additional details */}
       {showDetails && (
-        <div className="mt-4 rounded-lg bg-background border border-border p-4 space-y-2">
+        <div className="mt-4 rounded-lg bg-background border border-border p-4 space-y-3">
           <h4 className="font-semibold text-sm text-foreground">
-            Application details
+            Application Details
           </h4>
 
-          <p className="text-sm text-muted">
-            <span className="text-foreground font-medium">Job:</span>{" "}
-            {application.jobTitle}
-          </p>
+          <div>
+            <p className="text-xs text-muted">Job Description</p>
+            <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">
+              {job?.description || "No description provided."}
+            </p>
+          </div>
 
-          <p className="text-sm text-muted">
-            <span className="text-foreground font-medium">Shift:</span>{" "}
-            {application.timing}
-          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <p className="text-xs text-muted">Job Type</p>
+              <p className="text-sm text-foreground mt-1">
+                {formatLabel(job?.jobType)}
+              </p>
+            </div>
 
-          <p className="text-sm text-muted">
-            <span className="text-foreground font-medium">Employer:</span>{" "}
-            {application.company}
-          </p>
+            <div>
+              <p className="text-xs text-muted">Shift</p>
+              <p className="text-sm text-foreground mt-1">
+                {formatLabel(job?.shiftType)}
+              </p>
+            </div>
 
-          <p className="text-sm text-muted">
-            <span className="text-foreground font-medium">Application ID:</span>{" "}
-            LH-{application.id.toString().padStart(5, "0")}
-          </p>
+            <div>
+              <p className="text-xs text-muted">Employer</p>
+              <p className="text-sm text-foreground mt-1">
+                {employer?.username || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-muted">Job ID</p>
+              <p className="text-sm text-foreground mt-1">
+                {job?.id ?? "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-muted">Application ID</p>
+              <p className="text-sm text-foreground mt-1">
+                {application.id}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs text-muted">Job Status</p>
+              <p className="text-sm text-foreground mt-1">
+                {formatLabel(job?.status)}
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setShowDetails(!showDetails)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-surface-secondary transition-colors"
-          >
-            <Eye size={16} />
-            {showDetails ? "Hide Details" : application.actionLabel}
-          </button>
+      {/* Actions */}
+      <div className="flex items-center justify-between gap-3 mt-4">
+        <button
+          onClick={() => setShowDetails((previous) => !previous)}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-surface-secondary transition-colors"
+        >
+          <Eye size={16} />
+          {showDetails ? "Hide Details" : "View Details"}
+        </button>
 
-          {!isRejected && !isWithdrawn && (
-            <button
-              onClick={() => onWithdraw(application.id)}
-              className="px-3 py-2 text-sm text-danger hover:bg-danger/10 rounded-lg transition-colors"
-            >
-              Withdraw
-            </button>
-          )}
-        </div>
-
-        {isAccepted && (
-          <button className="inline-flex items-center gap-1.5 text-sm text-primary font-medium hover:underline">
-            <MessageCircle size={16} />
-            Contact Employer
-          </button>
-        )}
+        <span className="text-xs text-muted">
+          Application #{application.id}
+        </span>
       </div>
     </article>
   );
 }
 
 export default function MyApplications() {
-  const [applications, setApplications] = useState(initialApplications);
+  const dispatch = useDispatch();
+
+  const {
+    applications = [],
+    applicationsStatus,
+    applicationsError,
+    error,
+  } = useSelector((state) => state.jobs);
+
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
+  const [sortBy, setSortBy] = useState("default");
 
+  // Fetch applications when the page loads
+  useEffect(() => {
+    dispatch(fetchMyApplications());
+  }, [dispatch]);
+
+  // Summary counts
   const counts = useMemo(() => {
     return {
       total: applications.length,
+
       applied: applications.filter(
-        (app) => app.status === "APPLIED"
+        (application) => application.status === "APPLIED"
       ).length,
+
       accepted: applications.filter(
-        (app) =>
-          app.status === "ACCEPTED" ||
-          app.status === "SHORTLISTED"
+        (application) => application.status === "ACCEPTED"
       ).length,
+
       rejected: applications.filter(
-        (app) =>
-          app.status === "REJECTED" ||
-          app.status === "WITHDRAWN"
+        (application) => application.status === "REJECTED"
       ).length,
     };
   }, [applications]);
 
+  // Filtering, searching and sorting
   const filteredApplications = useMemo(() => {
     let result = [...applications];
 
-    if (activeFilter === "APPLIED") {
-      result = result.filter((app) => app.status === "APPLIED");
-    } else if (activeFilter === "ACCEPTED") {
+    if (activeFilter !== "ALL") {
       result = result.filter(
-        (app) =>
-          app.status === "ACCEPTED" ||
-          app.status === "SHORTLISTED"
-      );
-    } else if (activeFilter === "REJECTED") {
-      result = result.filter(
-        (app) =>
-          app.status === "REJECTED" ||
-          app.status === "WITHDRAWN"
+        (application) => application.status === activeFilter
       );
     }
 
     const query = searchTerm.toLowerCase().trim();
 
     if (query) {
-      result = result.filter(
-        (app) =>
-          app.jobTitle.toLowerCase().includes(query) ||
-          app.company.toLowerCase().includes(query) ||
-          app.location.toLowerCase().includes(query)
-      );
+      result = result.filter((application) => {
+        const job = application.jobPost;
+        const employer = application.employer;
+
+        const location = formatLocation(job?.location);
+
+        return (
+          formatLabel(job?.jobType).toLowerCase().includes(query) ||
+          (job?.description || "").toLowerCase().includes(query) ||
+          (employer?.username || "").toLowerCase().includes(query) ||
+          location.toLowerCase().includes(query)
+        );
+      });
     }
 
-    if (sortBy === "newest") {
+    if (sortBy === "salary-high") {
       result.sort(
         (a, b) =>
-          new Date(b.appliedDate) - new Date(a.appliedDate)
+          (b.jobPost?.maxSalary || 0) -
+          (a.jobPost?.maxSalary || 0)
       );
-    } else if (sortBy === "oldest") {
+    } else if (sortBy === "salary-low") {
       result.sort(
         (a, b) =>
-          new Date(a.appliedDate) - new Date(b.appliedDate)
+          (a.jobPost?.minSalary || 0) -
+          (b.jobPost?.minSalary || 0)
       );
-    } else if (sortBy === "salary") {
-      result.sort(
-        (a, b) =>
-          Number(b.salary.match(/\d+/g)?.[1] || 0) -
-          Number(a.salary.match(/\d+/g)?.[1] || 0)
+    } else if (sortBy === "job-type") {
+      result.sort((a, b) =>
+        formatLabel(a.jobPost?.jobType).localeCompare(
+          formatLabel(b.jobPost?.jobType)
+        )
       );
     }
 
     return result;
   }, [applications, activeFilter, searchTerm, sortBy]);
 
-  const handleWithdraw = (applicationId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to withdraw this application?"
-    );
-
-    if (!confirmed) return;
-
-    setApplications((previous) =>
-      previous.map((app) =>
-        app.id === applicationId
-          ? { ...app, status: "WITHDRAWN" }
-          : app
-      )
-    );
+  const handleRefresh = () => {
+    dispatch(fetchMyApplications());
   };
 
   const filters = [
     { label: "All Applications", value: "ALL", count: counts.total },
-    { label: "Applied / In Review", value: "APPLIED", count: counts.applied },
-    { label: "Accepted / Shortlisted", value: "ACCEPTED", count: counts.accepted },
+    { label: "Applied", value: "APPLIED", count: counts.applied },
+    { label: "Accepted", value: "ACCEPTED", count: counts.accepted },
     { label: "Rejected", value: "REJECTED", count: counts.rejected },
   ];
 
+  const isLoading =
+    applicationsStatus === "loading" ||
+    applicationsStatus === "pending";
+
+  const errorMessage = applicationsError || error;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* <Header /> */}
-
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
         {/* Page heading */}
         <section className="mb-7">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p className="text-sm text-muted mb-2">
                 Home / Employee / My Applications
@@ -459,17 +437,21 @@ export default function MyApplications() {
               </h1>
 
               <p className="text-muted mt-2 text-sm">
-                Track your job applications and stay updated on employer responses.
+                Track your job applications and check employer responses.
               </p>
             </div>
 
-            <a
-              href="/employee/jobs"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
+            <button
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-surface-secondary disabled:opacity-50 transition-colors"
             >
-              <Search size={17} />
-              Explore New Jobs
-            </a>
+              <RefreshCw
+                size={16}
+                className={isLoading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
           </div>
         </section>
 
@@ -484,7 +466,7 @@ export default function MyApplications() {
           />
 
           <SummaryCard
-            title="In Review"
+            title="Applied"
             value={counts.applied}
             description="Waiting for employer response"
             icon={Clock3}
@@ -492,17 +474,17 @@ export default function MyApplications() {
           />
 
           <SummaryCard
-            title="Accepted / Shortlisted"
+            title="Accepted"
             value={counts.accepted}
-            description="Positive employer responses"
+            description="Applications accepted"
             icon={CheckCircle2}
             color="bg-success/10 text-success"
           />
 
           <SummaryCard
-            title="Rejected / Withdrawn"
+            title="Rejected"
             value={counts.rejected}
-            description="Closed applications"
+            description="Applications rejected"
             icon={XCircle}
             color="bg-danger/10 text-danger"
           />
@@ -538,7 +520,7 @@ export default function MyApplications() {
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search job, company or location..."
+                  placeholder="Search job type, employer or location..."
                   className="w-full h-11 pl-10 pr-4 rounded-lg border border-input bg-background text-foreground placeholder:text-muted outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
@@ -549,9 +531,10 @@ export default function MyApplications() {
                   onChange={(e) => setSortBy(e.target.value)}
                   className="w-full h-11 px-3 pr-9 rounded-lg border border-input bg-background text-foreground outline-none focus:ring-2 focus:ring-primary/20 appearance-none"
                 >
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="salary">Highest Salary</option>
+                  <option value="default">Default Order</option>
+                  <option value="salary-high">Highest Salary</option>
+                  <option value="salary-low">Lowest Salary</option>
+                  <option value="job-type">Job Type A-Z</option>
                 </select>
 
                 <ChevronDown
@@ -563,132 +546,106 @@ export default function MyApplications() {
           </div>
         </section>
 
-        {/* Applications and sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <section className="lg:col-span-8 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-foreground">
-                Your Applications
-              </h2>
+        {/* Applications */}
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-foreground">
+              Your Applications
+            </h2>
 
-              <span className="text-sm text-muted">
-                {filteredApplications.length} results
-              </span>
+            <span className="text-sm text-muted">
+              {filteredApplications.length} results
+            </span>
+          </div>
+
+          {/* Loading */}
+          {isLoading && (
+            <div className="bg-surface border border-border rounded-xl p-10 text-center">
+              <RefreshCw
+                size={28}
+                className="mx-auto text-primary animate-spin mb-3"
+              />
+              <p className="text-sm text-muted">
+                Loading your applications...
+              </p>
             </div>
+          )}
 
-            {filteredApplications.length > 0 ? (
-              filteredApplications.map((application) => (
-                <ApplicationCard
-                  key={application.id}
-                  application={application}
-                  onWithdraw={handleWithdraw}
-                />
-              ))
-            ) : (
+          {/* Error */}
+          {!isLoading && applicationsStatus === "failed" && (
+            <div className="bg-surface border border-danger/20 rounded-xl p-10 text-center">
+              <AlertCircle
+                size={28}
+                className="mx-auto text-danger mb-3"
+              />
+
+              <h3 className="font-semibold text-foreground">
+                Failed to load applications
+              </h3>
+
+              <p className="text-sm text-muted mt-2">
+                {errorMessage || "Something went wrong. Please try again."}
+              </p>
+
+              <button
+                onClick={handleRefresh}
+                className="mt-4 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* Application list */}
+          {!isLoading &&
+            applicationsStatus !== "failed" &&
+            filteredApplications.length > 0 && (
+              <div className="space-y-4">
+                {filteredApplications.map((application) => (
+                  <ApplicationCard
+                    key={application.id}
+                    application={application}
+                  />
+                ))}
+              </div>
+            )}
+
+          {/* Empty state */}
+          {!isLoading &&
+            applicationsStatus !== "failed" &&
+            filteredApplications.length === 0 && (
               <div className="bg-surface border border-border rounded-xl p-10 text-center">
                 <div className="w-14 h-14 mx-auto rounded-full bg-surface-secondary flex items-center justify-center text-muted mb-4">
                   <FileText size={26} />
                 </div>
 
                 <h3 className="font-semibold text-foreground">
-                  No applications found
+                  {applications.length === 0
+                    ? "No applications yet"
+                    : "No applications found"}
                 </h3>
 
                 <p className="text-sm text-muted mt-2">
-                  Try changing your filters or search for another job.
+                  {applications.length === 0
+                    ? "Jobs you apply for will appear here."
+                    : "Try changing your filters or search for another application."}
                 </p>
 
-                <button
-                  onClick={() => {
-                    setActiveFilter("ALL");
-                    setSearchTerm("");
-                  }}
-                  className="mt-4 text-sm font-semibold text-primary hover:underline"
-                >
-                  Clear filters
-                </button>
+                {(activeFilter !== "ALL" || searchTerm) && (
+                  <button
+                    onClick={() => {
+                      setActiveFilter("ALL");
+                      setSearchTerm("");
+                    }}
+                    className="mt-4 text-sm font-semibold text-primary hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
               </div>
             )}
-          </section>
-
-          {/* Sidebar */}
-          <aside className="lg:col-span-4 space-y-5">
-            <div className="bg-surface border border-border rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <CalendarCheck className="text-primary" size={21} />
-                <h3 className="font-semibold text-foreground">
-                  Application Tips
-                </h3>
-              </div>
-
-              <p className="text-sm text-muted mb-4">
-                A few things to keep in mind while waiting for employer responses.
-              </p>
-
-              <ul className="space-y-3">
-                {[
-                  "Keep your phone available for employer calls.",
-                  "Check your application status regularly.",
-                  "Keep your documents ready for interviews.",
-                  "Apply to multiple relevant job openings.",
-                ].map((tip) => (
-                  <li
-                    key={tip}
-                    className="flex items-start gap-2.5 text-sm text-foreground"
-                  >
-                    <CheckCircle2
-                      size={17}
-                      className="text-success shrink-0 mt-0.5"
-                    />
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="bg-surface border border-border rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <Headset className="text-primary" size={21} />
-                <h3 className="font-semibold text-foreground">
-                  Need Help?
-                </h3>
-              </div>
-
-              <p className="text-sm text-muted mb-4">
-                Having trouble with an application? Our support team can help.
-              </p>
-
-              <button className="w-full flex items-center justify-center gap-2 rounded-lg bg-surface-secondary hover:bg-border text-foreground font-medium text-sm py-3 transition-colors">
-                <MessageCircle size={17} />
-                Contact Support
-              </button>
-            </div>
-
-            <div className="bg-primary/5 border border-primary/20 rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Lightbulb size={20} className="text-primary" />
-                <h3 className="font-semibold text-foreground">
-                  Keep Exploring
-                </h3>
-              </div>
-
-              <p className="text-sm text-muted mb-4">
-                Don't wait for one response. Discover more opportunities near you.
-              </p>
-
-              <a
-                href="/employee/jobs"
-                className="inline-flex items-center gap-2 text-sm text-primary font-semibold hover:underline"
-              >
-                Browse jobs
-                <ArrowRight size={16} />
-              </a>
-            </div>
-          </aside>
-        </div>
+        </section>
       </main>
-
-      {/* <Footer /> */}
     </div>
   );
 }

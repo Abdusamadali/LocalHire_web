@@ -40,7 +40,8 @@ function App() {
           element={<EmployeeAccount />}
         />
 
-        {/* Employer routes */}
+{/*------------------------------Employer routes--------------------------------------------------------- */}
+        
         <Route
           path="/employer/dashboard"
           element={<ManageJobs />}
