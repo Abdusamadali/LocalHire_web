@@ -29,7 +29,7 @@ function EmployerNavbar() {
         <div className="flex items-center gap-1.5 p-2 rounded-xl bg-surface border border-border">
 
             <NavLink
-                to="/employer/dashboard"
+                to="/dashboard"
                 className={linkStyle}
             >
                 <LayoutDashboard size={17} />
@@ -37,7 +37,7 @@ function EmployerNavbar() {
             </NavLink>
 
             <NavLink
-                to="/employer/post-job"
+                to="post-job"
                 className={linkStyle}
             >
                 <PlusCircle size={17} />
@@ -45,7 +45,7 @@ function EmployerNavbar() {
             </NavLink>
 
             <NavLink
-                to="/employer/my-jobs"
+                to="/my-jobs"
                 className={linkStyle}
             >
                 <ClipboardList size={17} />
@@ -53,7 +53,7 @@ function EmployerNavbar() {
             </NavLink>
 
             <NavLink
-                to="/employer/applications"
+                to="/applications"
                 className={linkStyle}
             >
                 <Users size={17} />

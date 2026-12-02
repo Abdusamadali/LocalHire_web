@@ -1,16 +1,17 @@
-import React from 'react';
-import {LockKeyhole} from 'lucide-react';
-import ThemeToggle from './ThemeToggle';
 
-import EmployeeNavbar from '../employee/EmployeeNavbar';
-import EmployerNavbar from '../employer/EmployerNavbar';
+import { useSelector } from "react-redux";
+import { LockKeyhole } from "lucide-react";
+
+import ThemeToggle from "./ThemeToggle";
+import EmployeeNavbar from "../employee/EmployeeNavbar";
+import EmployerNavbar from "../employer/EmployerNavbar";
 
 function Header() {
+    const { isAuthenticated, user } = useSelector(
+        (state) => state.auth
+    );
 
-    const role = localStorage.getItem("role");
-
-    // // const role = "EMPLOYEE";
-    // const role = "EMPLOYER"
+    const role = user?.role;
 
     return (
         <div>
@@ -40,9 +41,13 @@ function Header() {
                 {/* Dynamic Navbar */}
                 <div className="flex items-center gap-3">
 
-                    {role === "EMPLOYEE" && <EmployeeNavbar />}
+                    {isAuthenticated && role === "EMPLOYEE" && (
+                        <EmployeeNavbar />
+                    )}
 
-                    {role === "EMPLOYER" && <EmployerNavbar />}
+                    {isAuthenticated && role === "EMPLOYER" && (
+                        <EmployerNavbar />
+                    )}
 
                     <ThemeToggle />
 
