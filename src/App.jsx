@@ -12,65 +12,12 @@ import PostJob from "./components/employer/JobPost";
 import MainLayout from "./components/common/MainLayout";
 import JobApplicants from "./components/employer/JobApplicants";
 import EditJob from "./components/employer/EditJob";
+import NotFound from "./components/common/NotFound";
+import AppRouter from "./app/router";
 
 function App() {
   return (
-    <Routes>
-
-      {/* Authentication pages */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<SignUp />} />
-
-      {/* Main application */}
-      <Route element={<MainLayout />}>
-
-        {/* Employee routes */}
-        <Route
-          path="/employee/dashboard"
-          element={<JobDiscovery />}
-        />
-
-        <Route
-          path="/employee/applications"
-          element={<MyApplications />}
-        />
-
-        <Route
-          path="/employee/profile"
-          element={<EmployeeAccount />}
-        />
-
-{/*------------------------------Employer routes--------------------------------------------------------- */}
-        
-        <Route
-          path="/employer/dashboard"
-          element={<ManageJobs />}
-        />
-
-        <Route
-          path="/employer/post-job"
-          element={<PostJob />}
-        />
-
-        <Route
-          path="/employer/jobs/:jobId/applicants"
-          element={<JobApplicants />}
-        />
-
-        <Route
-          path="/employer/applications"
-          element={<Applicants />}
-        />
-        <Route
-          path="/employer/jobs/:jobId/edit"
-          element={<EditJob />}
-        />
-      </Route>
-
-      {/* Default route */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
-
-    </Routes>
+   <AppRouter/>
   );
 }
 
