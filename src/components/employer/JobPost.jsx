@@ -78,7 +78,7 @@ function Section({ icon: Icon, title, children }) {
 function PostJob() {
   const dispatch = useDispatch();
 
-  const { createJob, status, error } = useSelector((state) => state.jobs);
+  const { createdJob, status, error } = useSelector((state) => state.jobs);
 
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
