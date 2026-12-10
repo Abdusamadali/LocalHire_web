@@ -53,11 +53,14 @@ function Login() {
         }),
       ).unwrap();
 
-      if (result.role === "EMPLOYER") {
-        navigate("/employer/dashboard");
-      } else if (result.role === "EMPLOYEE") {
-        navigate("/employee/dashboard");
-      }
+      // if (result.role === "EMPLOYER") {
+      //   navigate("/employer/dashboard");
+      // } else if (result.role === "EMPLOYEE") {
+      //   navigate("/employee/dashboard");
+      // }
+
+      navigate("/dashboard")
+
     } catch (error) {
       const message =
         typeof error === "string"
